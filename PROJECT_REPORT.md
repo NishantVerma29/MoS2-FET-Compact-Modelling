@@ -1,45 +1,43 @@
-# Project Report
-## Physics-Based Compact Modelling and I–V Characteristics Analysis of a Monolayer MoS₂ FET
+Abstract
+I built a simple analytical model of an n-type monolayer MoS₂ FET to see how temperature and contact resistance affect its current. Raising the temperature from 300 K to 400 K lowered the drain current by about 25% (V_GS = 2 V, V_DS = 0.1 V). Raising the contact resistance from 0 to 100 kΩ lowered it by about 43% (V_GS = 1.5 V, V_DS = 0.5 V). The parameters are assumed, not measured, so these numbers show trends only.
+Why this project
+MoS₂ is a candidate channel material for very small transistors. I wanted to understand which effects control its I–V behaviour, using a model simple enough to follow line by line.
+Model
+The oxide capacitance is combined in series with a constant quantum capacitance to give C_eff. Mobility follows μ(T) ∝ T^(−1.3). With V_ov = V_GS − V_th, the channel voltage is V = V_DS − I_D·R_c:
+• Linear region (V < V_ov): I_D = μ C_eff (W/L) (V_ov·V − V²/2)
+• Saturation (V ≥ V_ov): I_D = μ C_eff (W/L) V_ov²/2
+• Below threshold (V_ov ≤ 0): I_D = 0
+Since V depends on I_D, I solve it by damped iteration.
+Parameter	Value
+Threshold voltage V_th	0.5 V
+Default contact resistance R_c	20 kΩ
+μ C_eff W/L at 300 K	about 12.0 µA/V²
+Mobility temperature exponent	1.3
+Results
+Temperature (transfer curves, V_DS = 0.1 V)
+Current starts at V_th = 0.5 V and is lower at higher temperature, because mobility falls. At V_GS = 2 V:
+Temperature	I_D (µA)
+250 K	1.54
+300 K	1.30
+350 K	1.12
+400 K	0.97
+Output curves (300 K)
+The saturation current rises from 0.54 µA at V_GS = 0.8 V to 10.15 µA at 1.8 V, following V_ov². Saturation also starts later than V_DS = V_ov (about 1.5 V instead of 1.3 V at V_GS = 1.8 V), because part of V_DS drops across R_c.
+Contact resistance (V_GS = 1.5 V, V_DS = 0.5 V, 300 K)
+R_c (kΩ)	I_D (µA)	Drop from R_c = 0
+0	4.51	0%
+10	4.24	5.9%
+20	3.99	11.5%
+50	3.34	26.0%
+100	2.57	43.0%
+The effect is small below about 10 kΩ and grows quickly after that. In the plot, the R_c = 0 point is drawn at 1 Ω because the axis is logarithmic.
+Limitations
+• R_c only reduces the drain voltage. Its source-side drop does not reduce V_GS, so saturation current is unaffected by R_c and the model is optimistic at high current.
+• There is no subthreshold current, so I_D is exactly zero below 0.5 V.
+• Traps, hysteresis, Schottky contacts, self-heating and short-channel effects are ignored.
+• The model has not been checked against experimental data.
 
-### Abstract
-A compact analytical model for an n-type monolayer MoS₂ field-effect transistor is implemented in Python. The model combines oxide and approximate quantum capacitance, a temperature-dependent mobility law, a gradual-channel current expression and a lumped series contact resistance. Transfer characteristics, output characteristics and contact-resistance sensitivity are computed and exported as plots and CSV datasets. The study is intended as a reproducible modelling exercise; its parameter set is illustrative and is not calibrated to a fabricated device.
-
-### 1. Background
-Two-dimensional semiconductors such as MoS₂ are studied as possible channel materials for scaled electronic devices. Device behaviour depends on electrostatics, carrier transport and contact effects. A compact model is useful for exploring these dependencies without claiming the predictive accuracy of a calibrated device simulator.
-
-### 2. Methodology
-The oxide capacitance is calculated from dielectric permittivity and oxide thickness. A parabolic 2D conduction-band approximation is used to estimate the density of states and a constant quantum capacitance. These capacitances are combined in series to form an effective gate capacitance. Mobility varies with temperature according to a power law. Drain current is evaluated using a piecewise gradual-channel expression, with the intrinsic drain voltage reduced by the voltage drop across a lumped contact resistance. A damped fixed-point iteration solves the current-dependent contact drop.
-
-### 3. Simulation plan
-The simulation script generates:
-- Transfer curves at 250 K, 300 K, 350 K and 400 K at a fixed drain bias.
-- Output curves for several gate-bias values at 300 K.
-- A contact-resistance sweep at a fixed gate and drain bias.
-
-Each sweep is saved as a CSV file and a PNG figure in `results/`.
-
-### 4. Discussion framework
-The transfer curves allow comparison of the predicted gate control at different temperatures under the selected mobility law. The output curves show the model's linear-to-saturation transition. The contact-resistance sweep illustrates how a larger series resistance reduces the internal channel voltage and therefore the predicted drain current. These are consequences of the assumptions in this compact model, not proof of the behaviour of a particular fabricated MoS₂ transistor.
-
-### 5. Assumptions
-- Long-channel gradual-channel approximation.
-- Parabolic 2D conduction band and constant 2D density of states.
-- Constant degenerate-limit quantum capacitance approximation.
-- Power-law temperature dependence of mobility.
-- Lumped, symmetric series contact resistance represented by a single effective resistance.
-- Illustrative device parameters.
-
-### 6. Limitations
-The model does not include subthreshold current, interface traps, hysteresis, detailed Schottky contacts, self-heating, ballistic transport, non-parabolicity, short-channel effects or spatially resolved electrostatics. It is not a Poisson–Schrödinger solver or calibrated TCAD model. The default parameters are not extracted from measurements.
-
-### 7. Conclusion
-The project provides a transparent Python workflow for exploring selected electrostatic and transport effects in a simplified monolayer MoS₂ FET. Its main value is the reproducible implementation, parameter sweeps and clear statement of assumptions. A future device-specific study should use documented literature or measured parameters and validate the model against an independent dataset.
-
-### 8. Reproducibility
-Install the packages listed in `requirements.txt` and run:
-
-```bash
-python src/run_simulation.py
-```
-
-The script regenerates the plots and CSV datasets in `results/`.
+Conclusion
+This small model shows how two things limit the current in a MoS₂ FET: mobility falling with temperature, and voltage lost across the contacts. Its main weakness is the way contact resistance is treated, so I would fix that before using it for anything more than trends.
+Reproducibility
+Install the packages with pip install -r requirements.txt, then run python src/run_simulation.py. The script saves the plots and CSV files in results/.
